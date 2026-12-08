@@ -145,6 +145,8 @@
   .b { font-size: 12px; padding: 3px 8px; border-radius: 7px; background: var(--surface-2); color: var(--muted); font-weight: 600; }
   .b.kcal { background: var(--terra-soft); color: var(--terra-strong); }
   .b.prot { background: var(--olive-soft); color: var(--olive); }
+  .b.plaisir { background: var(--terra); color: #fff; }
+  .btn.sel-plaisir { background: var(--terra); color: #fff; }
 
   .vide-etat { text-align: center; color: var(--muted); padding: 48px 20px; }
   .vide-etat b { color: var(--text); font-family: var(--serif); font-size: 19px; font-weight: 600; display: block; margin-bottom: 6px; }
@@ -393,7 +395,8 @@
     magie: '<path d="m4 20 10.5-10.5"/><path d="m13 8 2.5-2.5 3 3L16 11z"/><path d="M19 2.5v3M17.5 4h3M7 3.5v2.5M5.75 4.75h2.5M20 13.5v2.5M18.75 14.75h2.5"/>',
     couverts: '<path d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7M7 6.5h4M17.5 3C15.6 4.3 15 6.6 15 9.5V14h2.5v7"/>',
     coeur: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
-    assiette: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>'
+    assiette: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>',
+    gateau: '<path d="M4 20.5h16M5.5 20.5v-6.5a6.5 6.5 0 0 1 13 0v6.5"/><path d="M5.5 15.5c1.6 1 3 1 4.4 0 1.4-1 2.8-1 4.2 0 1.4 1 2.8 1 4.4 0M12 7.5V4.5"/>'
   };
   const ic = (n, t = 22, w = 1.9) => '<svg viewBox="0 0 24 24" width="' + t + '" height="' + t + '" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[n] + '</svg>';
   // Les anciennes photos (lien drive.google.com/thumbnail) passent par l'adresse directe, lisible sur iPhone
@@ -458,10 +461,11 @@
   const COLLECTIONS = [
     { id: 'toutes', nom: 'Toutes mes recettes', f: () => true, t: 't1' },
     { id: 'fav', nom: 'À refaire', f: r => r.note === 'à refaire', t: 't2' },
-    { id: 'plat', nom: 'Plats', f: r => r.categorie === 'plat', t: '' },
-    { id: 'petit-dej', nom: 'Petit-déj', f: r => r.categorie === 'petit-dej', t: 't1' },
-    { id: 'collation', nom: 'Collations', f: r => r.categorie === 'collation', t: 't2' },
-    { id: 'dessert', nom: 'Desserts', f: r => r.categorie === 'dessert', t: '' },
+    { id: 'plat', nom: 'Plats', f: r => r.categorie === 'plat' && !estPlaisir(r), t: '' },
+    { id: 'petit-dej', nom: 'Petit-déj', f: r => r.categorie === 'petit-dej' && !estPlaisir(r), t: 't1' },
+    { id: 'collation', nom: 'Collations', f: r => r.categorie === 'collation' && !estPlaisir(r), t: 't2' },
+    { id: 'dessert', nom: 'Desserts', f: r => r.categorie === 'dessert' && !estPlaisir(r), t: '' },
+    { id: 'plaisir', nom: 'Plaisir', f: r => estPlaisir(r), t: 't1' },
     { id: 'atester', nom: 'À tester', f: r => !r.note, t: 't1' }
   ];
   const FILTRES = [
@@ -484,6 +488,7 @@
     S.recettes.forEach(r => { S.parId[String(r.id)] = r; });
   }
   const recettesOK = () => S.recettes.filter(r => r.statut === 'OK');
+  const estPlaisir = r => !!(r && r.recette && r.recette.plaisir);
 
   /* ================= Chargement ================= */
   function poserEtat(e) {
@@ -655,6 +660,7 @@
     return '<button class="carte" data-open="' + esc(r.id) + '"><div class="photo">' + ic('assiette', 30, 1.5) + img(r.image) +
       (r.note === 'à refaire' ? '<span class="coeur">' + ic('coeur', 15, 2.2) + '</span>' : '') + '</div>' +
       '<div class="corps"><h3>' + esc(r.titre) + '</h3><div class="meta">' +
+      (estPlaisir(r) ? '<span class="b plaisir">Plaisir</span>' : '') +
       '<span class="b kcal">' + nf(r.kcal_portion) + ' kcal</span><span class="b prot">' + nf(r.proteines_g) + ' g prot</span>' +
       (r.temps_min ? '<span class="b">' + esc(r.temps_min) + ' min</span>' : '') + '</div></div></button>';
   }
@@ -723,7 +729,7 @@
       '<div class="macro prot"><b>' + nf(r.proteines_g) + ' g</b><span>protéines</span></div>' +
       '<div class="macro"><b>' + nf(r.glucides_g) + ' g</b><span>glucides</span></div>' +
       '<div class="macro"><b>' + nf(r.lipides_g) + ' g</b><span>lipides</span></div></div>' +
-      '<div class="note-ia">Par portion, estimé par l’IA.</div>' +
+      '<div class="note-ia">Par portion, estimé par l’IA.' + (estPlaisir(r) ? ' Recette plaisir : la baguette ne la place jamais toute seule.' : '') + '</div>' +
       '<button class="btn olive plein" data-planifier="1">' + ic('cal', 19) + 'Ajouter au planning</button>' +
       (r.conseil_coach ? '<div class="encart coach"><strong>Conseil coach</strong>' + esc(r.conseil_coach) + '</div>' : '') +
       (r.version_allegee ? '<div class="encart light"><strong>Version ajustée</strong>' + esc(r.version_allegee) + '</div>' : '') +
@@ -733,6 +739,7 @@
       '<h4>Préparation</h4><ol class="etapes">' + (rec.etapes || []).map(e => '<li>' + esc(e) + '</li>').join('') + '</ol>' +
       '<div class="rangee"><button class="btn ghost' + (r.note === 'à refaire' ? ' sel-fav' : '') + '" data-note="à refaire">' + ic('coeur', 18) + 'À refaire</button>' +
       '<button class="btn ghost' + (r.note === 'bof' ? ' sel-bof' : '') + '" data-note="bof">Bof</button></div>' +
+      '<div class="rangee"><button class="btn ghost' + (estPlaisir(r) ? ' sel-plaisir' : '') + '" data-plaisir="1">' + ic('gateau', 18) + (estPlaisir(r) ? 'Rangée dans Plaisir' : 'Ranger dans Plaisir') + '</button></div>' +
       '<div class="rangee"><button class="btn danger" data-del="1">Supprimer la recette</button></div></div>';
   }
   $('fiche').addEventListener('click', e => {
@@ -746,6 +753,16 @@
       return;
     }
     if (e.target.closest('[data-planifier]') && ouverte) { ouvrirAjoutPlanning(ouverte); return; }
+    if (e.target.closest('[data-plaisir]') && ouverte) {
+      const val = !estPlaisir(ouverte);
+      ouverte.recette = ouverte.recette || {};
+      ouverte.recette.plaisir = val;
+      rendreFiche(); rendreVue();
+      const c = MEMO.lire('etat');
+      if (c) { const x = (c.recettes || []).find(y => String(y.id) === String(ouverte.id)); if (x) { x.recette = x.recette || {}; x.recette.plaisir = val; MEMO.ecrire('etat', c); } }
+      appel('marquerPlaisir', ouverte.id, val).then(() => toast(val ? 'Rangée dans Plaisir' : 'Retirée de Plaisir')).catch(erreur);
+      return;
+    }
     if (e.target.closest('[data-del]') && ouverte) supprimerRecette(ouverte.id);
   });
   function supprimerRecette(id) {
@@ -946,7 +963,7 @@
     let toutes = false, q = '';
     const listeHtml = () => {
       let liste = recettesOK().filter(r => r.note !== 'bof' || toutes);
-      if (!toutes) liste = liste.filter(r => c.cats.indexOf(r.categorie) >= 0);
+      if (!toutes) liste = liste.filter(r => c.cats.indexOf(r.categorie) >= 0 && !estPlaisir(r));
       if (q) liste = liste.filter(r => String(r.titre).toLowerCase().indexOf(q) >= 0);
       liste.sort((a, b) => (b.note === 'à refaire') - (a.note === 'à refaire'));
       const reg = S.reglages || {};
