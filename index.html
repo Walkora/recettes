@@ -706,9 +706,34 @@
   $('btnFermer').addEventListener('click', () => { if (history.state && history.state.fiche) history.back(); else fermerFiche(); });
   window.addEventListener('popstate', () => { fermerFiche(); fermerSheet(); });
 
+  // Liquides calés sur le verre doseur (repères 5, 12,5 et 25 cl) ; petites doses en cuillères.
+  function liquide(q, u) {
+    const ml = q * ({ ml: 1, cl: 10, dl: 100, l: 1000, litre: 1000, litres: 1000 })[u];
+    const v = (x) => String(x).replace('.', ',');
+    if (ml < 50) {
+      const cs = Math.round(ml / 15 * 2) / 2;
+      if (cs >= 1) return v(cs) + ' c. à soupe';
+      return v(Math.max(0.5, Math.round(ml / 5 * 2) / 2)) + ' c. à café';
+    }
+    let cl = Math.round(ml / 25) * 2.5, best = null;
+    for (let essai = 0; essai < 2 && !best; essai++) {
+      if (essai) cl = Math.round(cl / 5) * 5;           // pas faisable au trait près : on arrondit à 5 cl
+      for (let a = 0; a <= 12; a++) for (let b = 0; b <= 2; b++) for (let c = 0; c <= 4; c++) {
+        if (Math.abs(a * 25 + b * 12.5 + c * 5 - cl) < 0.01 && (!best || a + b + c < best.n)) best = { a, b, c, n: a + b + c };
+      }
+    }
+    const txt = v(cl) + ' cl';
+    if (!best || best.n <= 1) return txt;
+    const parts = [];
+    if (best.a) parts.push(best.a > 1 ? best.a + ' × 25' : '25');
+    if (best.b) parts.push(best.b > 1 ? best.b + ' × 12,5' : '12,5');
+    if (best.c) parts.push(best.c > 1 ? best.c + ' × 5' : '5');
+    return txt + ' (' + parts.join(' + ') + ' cl)';
+  }
   function qte(i, f) {
     const q = (Number(i.quantite) || 0) * f, u = (i.unite || '').trim();
     if (!q) return u;
+    if (/^(ml|cl|dl|l|litres?)$/i.test(u)) return liquide(q, u.toLowerCase());
     const n = String(q >= 10 ? Math.round(q) : Math.round(q * 10) / 10).replace('.', ',');
     return (!u || /^pièces?$/.test(u)) ? n : n + ' ' + u;
   }
